@@ -115,6 +115,18 @@ async function gearTaken(userId: string, gearId: string | null | undefined, exce
   return !!other;
 }
 
+// True when a bike bought in `purchaseYear` needs a sync: no totals yet, totals
+// from before history tracking, or a year earlier than the stored history.
+// Mirrors the rebuild check in sync.ts (history starts Jan 1 of the year).
+async function needsHistory(userId: string, purchaseYear?: number | null): Promise<boolean> {
+  const summary = await prisma.stravaSummary.findUnique({
+    where: { userId },
+    select: { lastSyncedAt: true, historyFrom: true },
+  });
+  if (!summary?.lastSyncedAt || !summary.historyFrom) return true;
+  return purchaseYear != null && new Date(`${purchaseYear}-01-01`) < summary.historyFrom;
+}
+
 export async function bikeRoutes(app: FastifyInstance) {
   // List bikes, each with its ride totals and a component health tally, plus
   // the totals across all bikes.
@@ -202,9 +214,14 @@ export async function bikeRoutes(app: FastifyInstance) {
       });
     });
 
-    // A bike with an earlier purchase date extends the ride history; the sync
-    // detects that and rebuilds. Requests made in a burst coalesce into one.
-    syncUser(userId).catch(console.error);
+    // Sync only when this bike needs ride data we don't have yet: the user's
+    // first sync, or a purchase year earlier than the history we hold (the
+    // sync then rebuilds from the new floor). Otherwise every Strava bike's
+    // monthly totals are already stored, and webhooks + the nightly sync keep
+    // them current — an extra fetch here would only spend Strava quota.
+    if (await needsHistory(userId, body.purchaseYear)) {
+      syncUser(userId).catch(console.error);
+    }
 
     return reply.status(201).send(bikeDto(bike));
   });

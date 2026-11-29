@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bikesApi } from "../api/bikes";
-import { stravaApi } from "../api/strava";
 import Layout from "../components/Layout";
 import BikeForm, {
   draftComponents,
@@ -83,7 +82,6 @@ export default function SetupPage() {
         }
         firstId ??= id;
       }
-      await stravaApi.sync();
       return firstId;
     },
     onSuccess: (firstId) => {
