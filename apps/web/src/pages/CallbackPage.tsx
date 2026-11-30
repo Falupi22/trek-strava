@@ -12,7 +12,7 @@ export default function CallbackPage() {
     // The session cookie was set by the OAuth callback redirect. Refresh the
     // cached auth state and send the user into the app.
     queryClient.invalidateQueries({ queryKey: ["me"] });
-    navigate("/");
+    navigate("/", { replace: true }); // a pass-through page: keep it out of Back
   }, []);
 
   return (

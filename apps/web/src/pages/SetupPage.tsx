@@ -87,7 +87,8 @@ export default function SetupPage() {
     onSuccess: (firstId) => {
       queryClient.invalidateQueries({ queryKey: ["bikes"] });
       if (adding) navigate(`/dashboard?bike=${firstId}`);
-      else navigate("/processing");
+      // replace: the bikes exist now, so Back must not reopen the setup form.
+      else navigate("/processing", { replace: true });
     },
   });
 

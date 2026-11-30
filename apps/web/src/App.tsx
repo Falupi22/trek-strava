@@ -32,9 +32,11 @@ function HomeRedirect() {
   if (loading) return null;
   if (!authed) return <ConnectPage />;
   if (isLoading) return null;
-  if (!hasBikes) return <Navigate to="/setup" />;
+  // Redirects replace the history entry: "/" only routes, so Back must not
+  // return here and bounce the user forward again.
+  if (!hasBikes) return <Navigate to="/setup" replace />;
   if (summaryLoading) return null;
-  return <Navigate to={summary?.synced ? "/dashboard" : "/processing"} />;
+  return <Navigate to={summary?.synced ? "/dashboard" : "/processing"} replace />;
 }
 
 // Any URL the app doesn't know (mistyped, outdated link): signed-in users go to
@@ -50,7 +52,7 @@ function UnknownRoute() {
 function RequireAuth({ children }: { children: ReactElement }) {
   const { authed, loading } = useAuth();
   if (loading) return null;
-  return authed ? children : <Navigate to="/" />;
+  return authed ? children : <Navigate to="/" replace />;
 }
 
 export default function App() {

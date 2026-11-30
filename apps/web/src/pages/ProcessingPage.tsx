@@ -18,16 +18,19 @@ export default function ProcessingPage() {
     refetchInterval: 2000,
   });
 
+  // Both redirects replace this page in the history, so Back from the
+  // dashboard doesn't land here and bounce forward again. Timers are cleared
+  // when the page closes, so they can't pull the user back after they've left.
   useEffect(() => {
-    if (data?.synced) {
-      setTimeout(() => navigate("/dashboard"), 800);
-    }
+    if (!data?.synced) return;
+    const t = setTimeout(() => navigate("/dashboard", { replace: true }), 800);
+    return () => clearTimeout(t);
   }, [data?.synced]);
 
   // Safety net: if the sync fails (e.g. Strava rejects the token), don't
   // leave the user on a spinner forever. The dashboard keeps polling.
   useEffect(() => {
-    const t = setTimeout(() => navigate("/dashboard"), 90_000);
+    const t = setTimeout(() => navigate("/dashboard", { replace: true }), 90_000);
     return () => clearTimeout(t);
   }, []);
 
