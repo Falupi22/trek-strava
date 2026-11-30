@@ -11,7 +11,6 @@ import DashboardPage from "./pages/DashboardPage";
 import CallbackPage from "./pages/CallbackPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
-import NotFoundPage from "./pages/NotFoundPage";
 
 function HomeRedirect() {
   const { authed, loading } = useAuth();
@@ -36,6 +35,16 @@ function HomeRedirect() {
   if (!hasBikes) return <Navigate to="/setup" />;
   if (summaryLoading) return null;
   return <Navigate to={summary?.synced ? "/dashboard" : "/processing"} />;
+}
+
+// Any URL the app doesn't know (mistyped, outdated link): signed-in users go to
+// their dashboard, everyone else to the landing page. replace, so Back doesn't
+// return to the dead URL. The API does the same for API URLs opened in the
+// browser (apps/api/src/middleware/browserRedirect.ts).
+function UnknownRoute() {
+  const { authed, loading } = useAuth();
+  if (loading) return null;
+  return <Navigate to={authed ? "/dashboard" : "/"} replace />;
 }
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -65,8 +74,7 @@ export default function App() {
         />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
-        {/* Anything else: a proper 404 instead of a blank page. */}
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<UnknownRoute />} />
       </Routes>
     </>
   );

@@ -40,6 +40,7 @@ db at `localhost:5432`). Hitting `http://localhost:5174` instead also exercises 
 | Attribution | linked bike = its gear from purchase month; pre-purchase rides in `beforePurchase`; unlinked bike = `"none"` rides; replaced component counts from its own month |
 | Wear | every component's `healthPercent` equals `calcWear` from `@bikehealth/shared` |
 | Isolation | user B gets **404** reading/editing/defaulting/deleting A's bike or component |
+| Browser 404 | page visit to an unknown URL → 302 to `/` signed out, `/dashboard` signed in; another user's bike → `/dashboard`; forged session counts as signed out; app `fetch()` still gets 404 JSON |
 | Default | exactly one default; deleting the default hands it to the oldest bike |
 | Webhook | wrong secret path → 404 on GET and POST |
 | Disconnect | user, bikes, components, summary, monthly totals, token all gone; old cookie → 401 |

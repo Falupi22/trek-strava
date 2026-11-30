@@ -87,6 +87,26 @@ async function call(method: string, path: string, cookie?: string, body?: unknow
   return { status: res.status, json, text };
 }
 
+// A browser page visit (Sec-Fetch-Mode: navigate). Uses node:http, not fetch():
+// Node's fetch always sends Sec-Fetch-Mode: cors, overriding ours.
+function visit(path: string, cookie?: string, headers: Record<string, string> = {
+  "sec-fetch-mode": "navigate",
+  accept: "text/html,application/xhtml+xml",
+}) {
+  return new Promise<{ status: number; location: string; vary: string }>((ok, fail) => {
+    get(`${API}${path}`, { headers: { ...headers, ...(cookie ? { cookie: `session=${cookie}` } : {}) } }, (res) => {
+      res.resume();
+      ok({
+        status: res.statusCode ?? 0,
+        location: String(res.headers.location ?? ""),
+        vary: String(res.headers.vary ?? ""),
+      });
+    }).on("error", fail);
+  });
+}
+const toHome = (loc: string) => loc.endsWith("/") && !loc.includes("/api/") && !loc.endsWith("/dashboard");
+const toDashboard = (loc: string) => loc.endsWith("/dashboard");
+
 // Throwaway athlete ids far outside Strava's real range.
 const athleteId = () => BigInt(9_000_000_000_000 + Math.floor(Math.random() * 1e9));
 const created: string[] = [];
@@ -141,19 +161,8 @@ try {
       { "sec-fetch-mode": "navigate", accept: "text/html,application/xhtml+xml" },
       { accept: "text/html,application/xhtml+xml" }, // browsers without Fetch Metadata
     ]) {
-      // node:http, not fetch(): Node's fetch always sends Sec-Fetch-Mode: cors,
-      // overriding ours, so it can't imitate a browser page visit.
-      const { status, location, vary } = await new Promise<{ status: number; location: string; vary: string }>((ok, fail) => {
-        get(`${API}/api/bikes`, { headers }, (res) => {
-          res.resume();
-          ok({
-            status: res.statusCode ?? 0,
-            location: String(res.headers.location ?? ""),
-            vary: String(res.headers.vary ?? ""),
-          });
-        }).on("error", fail);
-      });
-      expect(status === 302 && location.endsWith("/") && !location.includes("/api/"), `got ${status} → "${location}"`);
+      const { status, location, vary } = await visit("/api/bikes", undefined, headers);
+      expect(status === 302 && toHome(location), `got ${status} → "${location}"`);
       expect(/sec-fetch-mode/i.test(vary), `missing Vary: Sec-Fetch-Mode (got "${vary}")`);
     }
   });
@@ -273,6 +282,29 @@ try {
   await step("user B's list is empty", async () => {
     const r = await call("GET", "/api/bikes", B.token);
     expect(r.status === 200 && r.json.length === 0, `got ${r.status} len ${r.json?.length}`);
+  });
+
+  console.log("\nBrowser visits to a missing page (404)");
+  await step("unknown API URL, signed out → landing page", async () => {
+    const r = await visit("/api/no-such-page");
+    expect(r.status === 302 && toHome(r.location), `got ${r.status} → "${r.location}"`);
+    expect(/sec-fetch-mode/i.test(r.vary), `missing Vary (got "${r.vary}")`);
+  });
+  await step("unknown API URL, signed in → dashboard", async () => {
+    const r = await visit("/api/no-such-page", A.token);
+    expect(r.status === 302 && toDashboard(r.location), `got ${r.status} → "${r.location}"`);
+  });
+  await step("another user's bike, signed in → dashboard (not revealed)", async () => {
+    const r = await visit(`/api/bikes/${linkedId}/components`, B.token);
+    expect(r.status === 302 && toDashboard(r.location), `got ${r.status} → "${r.location}"`);
+  });
+  await step("expired/forged session on an unknown URL counts as signed out", async () => {
+    const r = await visit("/api/no-such-page", A.token.slice(0, -4) + "AAAA");
+    expect(r.status === 302 && toHome(r.location), `got ${r.status} → "${r.location}"`);
+  });
+  await step("app fetch() of an unknown URL still gets 404 JSON (no redirect)", async () => {
+    const r = await call("GET", "/api/no-such-page", A.token);
+    expect(r.status === 404 && r.json, `got ${r.status} ${r.text}`);
   });
 
   console.log("\nDefault bike");

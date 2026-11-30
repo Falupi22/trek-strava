@@ -18,6 +18,9 @@ prefixes need both `vite.config.ts` and `nginx.conf` updated**).
    `prisma.bike.findFirst({ where: { id: bikeId, userId } })`,
    `prisma.bikeComponent.findFirst({ where: { id, bike: { userId } } })`.
    Return **404** (not 403) when not found/not owned — don't reveal that the id exists.
+   Browser page visits never see these: `redirectBrowserNotFound` (onSend hook,
+   `middleware/browserRedirect.ts`) turns any 404 into a redirect to `/dashboard` or `/`, and
+   `requireAuth` does the same for 401. Keep returning plain status codes from routes.
 3. **Validate every field by hand** (the codebase's pattern — see `validate()` and
    `parseComponentDate()` in `routes/bikes.ts`): type, length caps, integer ranges, regex for
    ids, no future dates (`notFuture` with its one-day slack). Bad input → `400 { error }`.

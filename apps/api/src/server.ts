@@ -8,6 +8,7 @@ import { bikeRoutes } from "./routes/bikes.js";
 import { stravaRoutes } from "./routes/strava.js";
 import { startWorker } from "./worker.js";
 import { verifySession } from "./session.js";
+import { redirectBrowserNotFound } from "./middleware/browserRedirect.js";
 
 // The API sits behind nginx (and possibly a platform load balancer in front of
 // that), so the TCP peer is always a proxy. trustProxy makes req.ip the real
@@ -57,6 +58,11 @@ await app.register(cors, {
   origin: process.env.CORS_ORIGIN ?? "http://localhost:6000",
   credentials: true,
 });
+
+// Browser visits that would get a 404 are sent to the dashboard (signed in) or
+// the landing page. Added before the routes so it covers all of them, plus
+// Fastify's own handler for unknown URLs.
+app.addHook("onSend", redirectBrowserNotFound);
 
 await app.register(authRoutes);
 await app.register(bikeRoutes);
