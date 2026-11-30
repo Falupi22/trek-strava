@@ -21,6 +21,9 @@ FROM nginx:alpine AS runner
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 # Use templates/ so nginx substitutes ${API_UPSTREAM} at container startup
 COPY apps/web/nginx.conf /etc/nginx/templates/default.conf.template
+# Start nginx only once the API answers /health, plus WEB_START_DELAY seconds
+COPY --chmod=755 apps/web/wait-for-api.sh /wait-for-api.sh
 
 EXPOSE 80
+ENTRYPOINT ["/wait-for-api.sh"]
 CMD ["nginx", "-g", "daemon off;"]

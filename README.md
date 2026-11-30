@@ -184,6 +184,7 @@ Deployed on Railway; pushing to `master` deploys. Services:
 - **API**: Node.js service from `apps/api/Dockerfile`. Also runs the cron jobs (sync + cache purge) in-process — don't add a separate worker service or run more than one replica, or every job runs twice.
   - **Pre-deploy command:** `npx prisma migrate deploy` (applies pending migrations; if it fails, Railway keeps the current version running)
 - **Web**: Nginx serving built SPA from `apps/web/Dockerfile`
+  - **Startup:** waits until the API answers `${API_UPSTREAM}/health`, then `WEB_START_DELAY` more seconds (default 10), before starting nginx; starts anyway after `API_WAIT_TIMEOUT` seconds (default 120). Both are optional. Set a healthcheck path of `/` in Railway so the old container keeps serving during the wait.
 - **Database**: Railway-managed PostgreSQL
 
 The web Nginx config proxies `/api` and `/auth` to the API service via the `API_UPSTREAM` environment variable.
