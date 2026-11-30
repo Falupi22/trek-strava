@@ -10,8 +10,9 @@ See README.md for endpoints, schema and env vars.
 - **Verify every code change before calling it done:**
   `bash .claude/skills/verify/scripts/check.sh` (add `--full` for schema, dependency,
   Docker or build-config changes). There is no test framework; this is the test suite.
-  For route/auth/DB changes also run the `smoke-test` skill. Report SKIPs and anything
-  you couldn't exercise.
+  For route/auth/DB changes also run the `smoke-test` skill; for web routing, redirects,
+  auth handling or language/storage changes run the `e2e-test` skill (`npm run test:e2e`).
+  Report SKIPs and anything you couldn't exercise.
 - **Pushing to `master` deploys to production** (Railway). Never push unless asked; run the
   `release-check` skill first.
 - After editing `packages/shared`, rebuild it (`npm run build --workspace=packages/shared`)
@@ -38,6 +39,7 @@ See README.md for endpoints, schema and env vars.
 |---|---|
 | `verify` | Checking any change (types, schema, invariants, hygiene) |
 | `smoke-test` | End-to-end API test against the local Docker stack |
+| `e2e-test` | Browser tests (5 browsers): cookies, redirects, Back button, localStorage |
 | `release-check` | Go/no-go before pushing to `master` |
 | `prisma-migration` | Any schema change or data migration |
 | `strava-compliance` | Changes to Strava data, sync, OAuth, retention, deletion, branding |

@@ -13,3 +13,8 @@ prisma/dev.db
 # Legacy prototype files
 bikehealth/
 bike-health-app*
+
+# Playwright (browser tests): seeded session tokens, traces, reports
+e2e/.auth/
+e2e/test-results/
+e2e/playwright-report/
