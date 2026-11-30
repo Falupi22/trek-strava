@@ -18,6 +18,10 @@ export interface Users {
   unsynced: SeedUser;
   /** Valid session token for a user that has since been deleted. */
   gone: SeedUser;
+  /** Synced users that a test may disconnect (delete). Each test uses its own index. */
+  spare: SeedUser[];
+  /** Like spare, but first sync not finished → processing. */
+  spareUnsynced: SeedUser;
 }
 
 export const test = base.extend<{

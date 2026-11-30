@@ -44,6 +44,7 @@ const { COMPONENT_META } = await import("@bikehealth/shared");
 
 // Throwaway athlete ids far outside Strava's real range.
 const athleteId = () => BigInt(9_100_000_000_000 + Math.floor(Math.random() * 1e9));
+const SPARE = 6; // throwaway synced users per project (see Users.spare in tests/fixtures.ts)
 const purchase = new Date("2024-01-01T00:00:00Z");
 
 async function user(name: string, opts: { bike?: boolean; synced?: boolean }) {
@@ -95,6 +96,11 @@ try {
         noBikes: await user(`${p} no bikes`, {}), // → setup
         unsynced: await user(`${p} unsynced`, { bike: true }), // → processing
         gone,
+        // Each multi-session test disconnects (deletes) one of these, so none is shared.
+        spare: await Promise.all(
+          Array.from({ length: SPARE }, (_, i) => user(`${p} spare ${i}`, { bike: true, synced: true })),
+        ),
+        spareUnsynced: await user(`${p} spare unsynced`, { bike: true }),
       };
     }
     mkdirSync(dirname(outFile), { recursive: true });
